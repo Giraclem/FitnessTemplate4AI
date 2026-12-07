@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f5f0">
+  <title>Gestion des séances</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <section class="view" id="view-menu">
+      <div class="view-heading"><h1>Main menu</h1></div>
+      <div class="menu-grid">
+        <button class="card menu-card" id="menu-new-session" type="button">
+          <strong>Créer une nouvelle séance</strong><span>Choisir un template ou en créer un nouveau</span>
+        </button>
+        <button class="card menu-card" id="menu-templates" type="button">
+          <strong>Voir template</strong><span>Consulter et gérer les templates</span>
+        </button>
+        <button class="card menu-card" id="menu-sessions" type="button">
+          <strong>Voir séance</strong><span>Consulter les séances enregistrées</span>
+        </button>
+      </div>
+      <section class="card backup-card" aria-labelledby="backup-heading">
+        <div class="card-head"><h2 id="backup-heading">Sauvegarde JSON</h2></div>
+        <div class="backup-content">
+          <p>Exportez ou réimportez vos templates, séances et catégories.</p>
+          <div class="backup-actions">
+            <button class="button button-primary" id="export-backup" type="button">Exporter en JSON</button>
+            <button class="button button-secondary" id="import-backup" type="button">Importer un JSON</button>
+            <input id="backup-file" type="file" accept=".json,application/json" hidden>
+          </div>
+          <p class="hint">L’import fusionne les données : les éléments déjà présents avec le même identifiant sont conservés.</p>
+        </div>
+      </section>
+    </section>
+
+    <section class="view" id="view-new-session" hidden>
+      <div class="view-heading"><button class="back-button" data-menu type="button">← Main menu</button><h1>Nouvelle séance</h1></div>
+      <div class="card">
+        <div class="card-head"><h2>Choisir un template</h2></div>
+        <div class="editor-wrap">
+          <div class="template-select-row">
+            <div class="form-row">
+              <label for="template-select">Templates enregistrés</label>
+              <select id="template-select"></select>
+            </div>
+            <button class="button button-primary" id="use-template" type="button">Continuer</button>
+          </div>
+          <p class="hint" id="no-templates-hint" hidden>Aucun template enregistré. Créez-en un pour commencer.</p>
+          <div class="actions"><button class="button button-secondary" id="create-template-from-new" type="button">Créer un nouveau template</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-templates" hidden>
+      <div class="view-heading"><button class="back-button" data-menu type="button">← Main menu</button><h1>Templates</h1></div>
+      <button class="button button-primary" id="create-template" type="button">Créer un nouveau template</button>
+      <div class="list" id="template-list"></div>
+    </section>
+
+    <section class="view" id="view-template-editor" hidden>
+      <div class="view-heading"><button class="back-button" data-menu type="button">← Main menu</button><h1 id="template-editor-heading">Nouveau template</h1></div>
+      <div class="card">
+        <div class="editor-wrap" style="padding-top:18px">
+          <div class="form-row">
+            <label for="template-name">Nom du template</label>
+            <input id="template-name" type="text" placeholder="Ex. Séance de musculation">
+          </div>
+          <div class="form-row">
+            <label for="template-text">Contenu du template</label>
+            <textarea id="template-text" aria-label="Contenu du template" spellcheck="false"></textarea>
+          </div>
+          <p class="hint">Les parties entre <strong>{{accolades doubles}}</strong> seront éditables lors de la création d’une séance. Entourez chaque exercice avec <strong>[[EXO]]</strong> et <strong>[[/EXO]]</strong> pour le déplacer et le valider ; son numéro suivra l’ordre choisi.</p>
+          <div class="actions">
+            <button class="button button-primary" id="save-template" type="button">Enregistrer le template</button>
+            <button class="button button-secondary" id="save-template-and-use" type="button">Enregistrer et créer une séance</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-completion" hidden>
+      <div class="view-heading"><button class="back-button" data-menu type="button">← Main menu</button><h1 id="completion-heading">Compléter la séance</h1></div>
+      <div class="card">
+        <div class="completion-wrap">
+          <div class="completion-output" id="completion" aria-label="Modèle à compléter"></div>
+          <div class="actions">
+            <button class="button button-primary" id="save-session" type="button">Enregistrer la séance</button>
+            <button class="button button-secondary" id="copy-session" type="button">Copier le texte complet</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-sessions" hidden>
+      <div class="view-heading"><button class="back-button" data-menu type="button">← Main menu</button><h1>Séances enregistrées</h1></div>
+      <div class="list" id="session-list"></div>
+    </section>
+
+    <section class="view" id="view-session-detail" hidden>
+      <div class="view-heading"><button class="back-button" id="session-detail-back" type="button">← Séances enregistrées</button><h1 id="session-detail-heading">Séance</h1></div>
+      <div class="card">
+        <div class="session-detail-wrap">
+          <details class="session-text-panel">
+            <summary>Template</summary>
+            <div class="session-text-content">
+              <pre class="session-template-text" id="session-template-text"></pre>
+              <div class="actions">
+                <button class="button button-secondary" id="copy-session-template" type="button">Copier le template</button>
+              </div>
+            </div>
+          </details>
+          <details class="session-text-panel">
+            <summary>AI Feedback</summary>
+            <div class="session-text-content">
+              <div class="form-row">
+                <label for="session-detail-feedback">Feedback de l’IA</label>
+                <textarea id="session-detail-feedback" class="session-feedback-editor" placeholder="Collez ici le feedback de l’IA"></textarea>
+              </div>
+              <div class="actions">
+                <button class="button button-primary" id="save-session-feedback" type="button">Enregistrer le feedback</button>
+                <button class="button button-secondary" id="copy-session-feedback" type="button">Copier le feedback</button>
+              </div>
+            </div>
+          </details>
+          <div class="actions session-detail-actions">
+            <button class="button button-secondary" id="edit-session" type="button">Modifier la séance</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <dialog class="save-dialog" id="save-session-dialog" aria-labelledby="save-session-title">
+    <form id="save-session-form">
+      <div class="dialog-content">
+        <h2 id="save-session-title">Enregistrer la séance</h2>
+        <div class="form-row">
+          <label for="session-name">Nom de la séance</label>
+          <input id="session-name" type="text" required>
+        </div>
+        <div class="form-row">
+          <label for="session-category">Catégorie</label>
+          <div class="category-control">
+            <select id="session-category" required></select>
+            <button class="button button-secondary" id="show-create-category" type="button">Nouvelle catégorie</button>
+          </div>
+          <div class="category-create" id="category-create-row" hidden>
+            <input id="new-category-name" type="text" aria-label="Nom de la nouvelle catégorie" placeholder="Nom de la catégorie">
+            <button class="button button-secondary" id="add-category" type="button">Ajouter</button>
+          </div>
+        </div>
+        <div class="form-row">
+          <label for="session-feedback">Feedback de l’IA (facultatif)</label>
+          <textarea id="session-feedback" class="save-feedback-input" placeholder="Collez ici le feedback de l’IA, ou ajoutez-le plus tard"></textarea>
+        </div>
+        <div class="dialog-actions">
+          <button class="button button-secondary" id="cancel-save" type="button">Annuler</button>
+          <button class="button button-primary" type="submit">Enregistrer</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
